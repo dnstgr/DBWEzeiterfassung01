@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Zeiterfassung{% endblock %}
+
+{% block content %}
+<div class="task-list">
+    <div class="task-list-header">
+        <h2>Aufgaben</h2>
+        <form method="POST" action="{{ url_for('main.add_entry') }}">
+            <button type="submit" class="btn btn-primary">+ Neue Aufgabe</button>
+        </form>
+    </div>
+
+    {% if entries %}
+        {% for entry in entries %}
+        <div class="task-row" data-id="{{ entry.id }}">
+            <div class="task-controls">
+                {% if entry.status == 'InProgress' %}
+                    <form method="POST" action="{{ url_for('main.stop_entry', entry_id=entry.id) }}">
+                        <button type="submit" class="btn btn-stop" title="Stop">&#9632;</button>
+                    </form>
+                {% else %}
+                    <form method="POST" action="{{ url_for('main.start_entry', entry_id=entry.id) }}">
+                        <button type="submit" class="btn btn-start" title="Start">&#9654;</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="task-description">
+                <form method="POST" action="{{ url_for('main.update_entry', entry_id=entry.id) }}" class="desc-form">
+                    <textarea name="description" class="auto-resize" placeholder="Beschreibung eingeben..."
+                              rows="1">{{ entry.description }}</textarea>
+                    <button type="submit" class="btn btn-save" title="Speichern">&#10003;</button>
+                </form>
+            </div>
+
+            <div class="task-time">
+                {% if entry.status == 'InProgress' %}
+                    <span class="timer-running" data-start="{{ entry.start_time.isoformat() }}"
+                          data-accumulated="{{ entry.duration_seconds or 0 }}">00:00:00</span>
+                {% else %}
+                    <span class="timer-stopped">
+                        {% if entry.duration_seconds %}
+                            {{ '%02d:%02d:%02d' | format(entry.duration_seconds // 3600, (entry.duration_seconds % 3600) // 60, entry.duration_seconds % 60) }}
+                        {% else %}
+                            00:00:00
+                        {% endif %}
+                    </span>
+                {% endif %}
+            </div>
+
+            <div class="task-delete">
+                <form method="POST" action="{{ url_for('main.delete_entry', entry_id=entry.id) }}"
+                      onsubmit="return confirm('Eintrag wirklich loeschen?');">
+                    <button type="submit" class="btn btn-delete" title="Loeschen">&#10006;</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p class="empty-message">Noch keine Aufgaben vorhanden. Klicke auf "+ Neue Aufgabe" um zu beginnen.</p>
+    {% endif %}
+</div>
+
+<div class="total-time">
+    <strong>Gesamtzeit:</strong>
+    <span class="total-display">
+        {{ '%02d:%02d:%02d' | format(total_seconds // 3600, (total_seconds % 3600) // 60, total_seconds % 60) }}
+    </span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+{% endblock %}
